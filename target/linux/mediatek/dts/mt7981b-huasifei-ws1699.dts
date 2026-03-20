@@ -20,12 +20,26 @@
 	};
 
 	chosen {
-		bootargs = "console=ttyS0,115200n1 loglevel=8";
+		bootargs = "console=ttyS0,115200n1 loglevel=8 root=/dev/fit0 rootwait";
 		stdout-path = "serial0:115200n8";
+		rootdisk = <&ubi_rootdisk>;
 	};
 
 	memory@40000000 {
 		reg = <0 0x40000000 0 0x20000000>;
+	};
+
+	usb_vbus: regulator-usb {
+		compatible = "regulator-fixed";
+		regulator-name = "5g-power-vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+
+		gpio = <&pio 5 GPIO_ACTIVE_HIGH>;
+
+		enable-active-high;
+		regulator-always-on;
+		regulator-boot-on;
 	};
 
 	gpio-keys {
@@ -47,16 +61,22 @@
 	gpio-export {
 		compatible = "gpio-export";
 
-		5gpower {
-			gpio-export,name = "5gpower";
-			gpio-export,output = <0>;
-			gpios = <&pio 5 GPIO_ACTIVE_HIGH>;
-		};
-
 		5greset {
 			gpio-export,name = "5greset";
 			gpio-export,output = <1>;
 			gpios = <&pio 4 GPIO_ACTIVE_HIGH>;
+		};
+
+		sim1 {
+			gpio-export,name = "sim1";
+			gpio-export,output = <1>;
+			gpios = <&pio 30 GPIO_ACTIVE_HIGH>;
+		};
+
+		sim2 {
+			gpio-export,name = "sim2";
+			gpio-export,output = <1>;
+			gpios = <&pio 31 GPIO_ACTIVE_HIGH>;
 		};
 	};
 
@@ -224,7 +244,6 @@
 			factory: partition@180000 {
 				label = "factory";
 				reg = <0x180000 0x200000>;
-				read-only;
 
 				nvmem-layout {
 					compatible = "fixed-layout";
@@ -253,7 +272,7 @@
 				read-only;
 			};
 
-			partition@620000 {
+			ubi: partition@620000 {
 				label = "ubi";
 				reg = <0x620000 0xe000000>;
 			};
@@ -302,4 +321,27 @@
 
 &xhci {
 	status = "okay";
+	vbus-supply = <&usb_vbus>;
+};
+
+&uart0 {
+	status = "okay";
+};
+
+&usb_phy {
+	status = "okay";
+};
+
+&watchdog {
+	status = "okay";
+};
+
+&ubi {
+	reg = <0x620000 0xe000000>;
+
+	volumes {
+		ubi_rootdisk: ubi-volume-fit {
+			volname = "fit";
+		};
+	};
 };
